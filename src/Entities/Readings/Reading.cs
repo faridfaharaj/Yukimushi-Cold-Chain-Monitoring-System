@@ -15,4 +15,5 @@ public abstract class Reading
     public required string kind { get; set; }
 
     public DateTime timeStamp { get; set; }
+
 }

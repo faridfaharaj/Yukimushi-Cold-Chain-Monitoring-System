@@ -5,7 +5,7 @@ namespace Data;
 
 public class DbConnectionFactory
 {
-    private const string CONNECTION_STRING_NAME = "DefaultConnection";
+    private const string CONNECTION_STRING_NAME = "database";
 
     private readonly string _connectionString;
 

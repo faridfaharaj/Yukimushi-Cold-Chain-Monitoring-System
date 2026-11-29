@@ -1,5 +1,7 @@
 using System.Buffers;
-using System.Collections.Concurrent;
+using System.Net.Security;
+using System.Security.Cryptography.X509Certificates;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -14,36 +16,24 @@ namespace Mqtt.Services;
 public sealed class MqttClientService : IMqttClientService, IHostedService, IAsyncDisposable
 {
     private readonly IMqttClient _client;
+    private readonly string _topic = "yukimushi/+/+/#";
     private readonly MqttClientOptions _options;
-    private readonly string[] _topics;
-    private readonly IMqttMessageHandler _handler;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<MqttClientService> _logger;
-    private readonly ConcurrentDictionary<string, int> _subscriptions = new();
     private readonly CancellationTokenSource _shutdown = new();
     private bool _manualDisconnect;
 
     public MqttClientService(
         IOptions<MqttOptions> options,
-        IMqttMessageHandler handler,
+        IServiceScopeFactory scopeFactory,
         ILogger<MqttClientService> logger
     )
     {
         var o = options.Value;
-        _topics = o.Subscriptions.Values.Where(t => !string.IsNullOrWhiteSpace(t)).ToArray();
 
-        var builder = new MqttClientOptionsBuilder()
-            .WithTcpServer(o.Host, o.Port)
-            .WithClientId(o.ClientId);
+        _options = BuildOptions(o);
 
-        if (o.UseTls)
-            builder = builder.WithTlsOptions(t => t.UseTls());
-
-        if (!string.IsNullOrWhiteSpace(o.Username))
-            builder = builder.WithCredentials(o.Username, o.Password);
-
-        _options = builder.Build();
-
-        _handler = handler;
+        _scopeFactory = scopeFactory;
         _logger = logger;
         _client = new MqttClientFactory().CreateMqttClient();
 
@@ -56,9 +46,6 @@ public sealed class MqttClientService : IMqttClientService, IHostedService, IAsy
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        foreach (var topic in _topics)
-            _subscriptions[topic] = 1;
-
         try
         {
             await ConnectAsync(cancellationToken);
@@ -86,7 +73,23 @@ public sealed class MqttClientService : IMqttClientService, IHostedService, IAsy
 
         try
         {
-            await _handler.HandleAsync(message, _shutdown.Token);
+            var parts = m.Topic.TrimEnd('/').Split('/');
+            if (parts.Length < 3)
+            {
+                _logger.LogWarning("No handler for topic {Topic}", m.Topic);
+                return;
+            }
+
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var handler = scope.ServiceProvider.GetKeyedService<IMqttMessageHandler>(parts[2]);
+
+            if (handler is null)
+            {
+                _logger.LogWarning("No handler for topic {Topic}", m.Topic);
+                return;
+            }
+
+            await handler.HandleAsync(message, _shutdown.Token);
         }
         catch (Exception ex)
         {
@@ -96,16 +99,13 @@ public sealed class MqttClientService : IMqttClientService, IHostedService, IAsy
 
     private async Task OnConnectedAsync(MqttClientConnectedEventArgs _)
     {
-        foreach (var (topic, qos) in _subscriptions)
+        try
         {
-            try
-            {
-                await _client.SubscribeAsync(topic, (MqttQualityOfServiceLevel)qos);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Subscribe failed for {Topic}", topic);
-            }
+            await _client.SubscribeAsync(_topic, MqttQualityOfServiceLevel.AtLeastOnce);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Subscribe failed for {Topic}", _topic);
         }
     }
 
@@ -151,7 +151,6 @@ public sealed class MqttClientService : IMqttClientService, IHostedService, IAsy
         CancellationToken cancellationToken = default
     )
     {
-        _subscriptions[topic] = qualityOfService;
         if (_client.IsConnected)
             await _client.SubscribeAsync(
                 topic,
@@ -162,7 +161,6 @@ public sealed class MqttClientService : IMqttClientService, IHostedService, IAsy
 
     public async Task UnsubscribeAsync(string topic, CancellationToken cancellationToken = default)
     {
-        _subscriptions.TryRemove(topic, out _);
         if (_client.IsConnected)
             await _client.UnsubscribeAsync(topic, cancellationToken);
     }
@@ -193,5 +191,50 @@ public sealed class MqttClientService : IMqttClientService, IHostedService, IAsy
             await _client.DisconnectAsync();
         _client.Dispose();
         _shutdown.Dispose();
+    }
+
+    private static MqttClientOptions BuildOptions(MqttOptions o)
+    {
+        var caPath = Resolve(o.CaCertPath, nameof(o.CaCertPath));
+        var certPath = Resolve(o.ClientCertPath, nameof(o.ClientCertPath));
+        var keyPath = Resolve(o.ClientKeyPath, nameof(o.ClientKeyPath));
+
+        var ca = X509CertificateLoader.LoadCertificateFromFile(caPath);
+
+        using var pem = X509Certificate2.CreateFromPemFile(certPath, keyPath);
+        var clientCert = X509CertificateLoader.LoadPkcs12(pem.Export(X509ContentType.Pfx), null);
+
+        return new MqttClientOptionsBuilder()
+            .WithTcpServer(o.Host, o.Port)
+            .WithClientId(o.ClientId)
+            .WithTlsOptions(t =>
+                t.UseTls()
+                    .WithClientCertificates(new[] { clientCert })
+                    .WithCertificateValidationHandler(ctx =>
+                    {
+                        if (
+                            (ctx.SslPolicyErrors & SslPolicyErrors.RemoteCertificateNameMismatch)
+                            != 0
+                        )
+                            return false;
+
+                        using var chain = new X509Chain();
+                        chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
+                        chain.ChainPolicy.CustomTrustStore.Add(ca);
+                        chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+                        chain.ChainPolicy.ApplicationPolicy.Add(
+                            new System.Security.Cryptography.Oid("1.3.6.1.5.5.7.3.1")
+                        );
+                        return chain.Build(new X509Certificate2(ctx.Certificate));
+                    })
+            )
+            .Build();
+    }
+
+    private static string Resolve(string? path, string name)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            throw new InvalidOperationException($"Mqtt:{name} is not set");
+        return Path.GetFullPath(path, AppContext.BaseDirectory);
     }
 }

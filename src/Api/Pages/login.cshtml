@@ -1,0 +1,21 @@
+@page
+@{
+    ViewData["Title"] = "Login";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/login/login.css" />
+}
+
+<h1>Login</h1>
+
+<form id="form">
+    <p><input id="username" type="text" placeholder="Username" required></p>
+    <p><input id="password" type="password" placeholder="Password" required></p>
+    <button type="submit">Login</button>
+</form>
+<p id="msg"></p>
+
+@section Scripts {
+    <script src="~/login/login.js"></script>
+}

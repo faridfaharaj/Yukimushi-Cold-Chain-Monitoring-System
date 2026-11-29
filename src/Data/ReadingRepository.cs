@@ -3,9 +3,9 @@ using System.Diagnostics;
 using Entities;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
-
+ 
 namespace Data;
-
+ 
 public class ReadingRepository : IReadingRepository
 {
     private const string GET_BY_DATE_RANGE_PROCEDURE = "dbo.usp_GetReadingsByDateRange";
@@ -14,10 +14,10 @@ public class ReadingRepository : IReadingRepository
     private const string CREATE_TRIGGER_PROCEDURE = "dbo.usp_CreateTriggerReading";
     private const string CREATE_BOOLEAN_PROCEDURE = "dbo.usp_CreateBooleanReading";
     private const string DELETE_PROCEDURE = "dbo.usp_DeleteReading";
-
+ 
     private readonly DbConnectionFactory _connectionFactory;
     private readonly ILogger<ReadingRepository> _logger;
-
+ 
     public ReadingRepository(
         DbConnectionFactory connectionFactory,
         ILogger<ReadingRepository> logger
@@ -26,7 +26,7 @@ public class ReadingRepository : IReadingRepository
         _connectionFactory = connectionFactory;
         _logger = logger;
     }
-
+ 
     public async Task<int> createGeospatialAsync(
         GeospatialReading reading,
         CancellationToken cancellationToken
@@ -40,15 +40,15 @@ public class ReadingRepository : IReadingRepository
             reading.latitude,
             reading.longitude
         );
-
+ 
         await using var connection = _connectionFactory.createConnection();
         await connection.OpenAsync(cancellationToken);
-
+ 
         await using var command = new SqlCommand(CREATE_GEOSPATIAL_PROCEDURE, connection)
         {
             CommandType = CommandType.StoredProcedure,
         };
-
+ 
         command.Parameters.Add(
             new SqlParameter("@Device", SqlDbType.NVarChar) { Value = reading.device }
         );
@@ -74,14 +74,10 @@ public class ReadingRepository : IReadingRepository
                 Value = (decimal)reading.latitude,
             }
         );
-
-        int id = await executeCreateAsync(
-            command,
-            CREATE_GEOSPATIAL_PROCEDURE,
-            reading.device,
-            cancellationToken
-        );
-
+ 
+        var result = await command.ExecuteScalarAsync(cancellationToken);
+        int id = Convert.ToInt32(result);
+ 
         _logger.LogInformation(
             "Created geospatial reading: Id={ReadingId}, Device={Device}, Kind={Kind}, TakenAt={TakenAt:o}, Latitude={Latitude}, Longitude={Longitude}",
             id,
@@ -91,10 +87,10 @@ public class ReadingRepository : IReadingRepository
             reading.latitude,
             reading.longitude
         );
-
+ 
         return id;
     }
-
+ 
     public async Task<int> createFloatAsync(
         FloatReading reading,
         CancellationToken cancellationToken
@@ -107,15 +103,15 @@ public class ReadingRepository : IReadingRepository
             reading.timeStamp,
             reading.value
         );
-
+ 
         await using var connection = _connectionFactory.createConnection();
         await connection.OpenAsync(cancellationToken);
-
+ 
         await using var command = new SqlCommand(CREATE_FLOAT_PROCEDURE, connection)
         {
             CommandType = CommandType.StoredProcedure,
         };
-
+ 
         command.Parameters.Add(
             new SqlParameter("@Device", SqlDbType.NVarChar) { Value = reading.device }
         );
@@ -133,14 +129,10 @@ public class ReadingRepository : IReadingRepository
                 Value = (decimal)reading.value,
             }
         );
-
-        int id = await executeCreateAsync(
-            command,
-            CREATE_FLOAT_PROCEDURE,
-            reading.device,
-            cancellationToken
-        );
-
+ 
+        var result = await command.ExecuteScalarAsync(cancellationToken);
+        int id = Convert.ToInt32(result);
+ 
         _logger.LogInformation(
             "Created float reading: Id={ReadingId}, Device={Device}, Kind={Kind}, TakenAt={TakenAt:o}, Value={Value}",
             id,
@@ -149,10 +141,10 @@ public class ReadingRepository : IReadingRepository
             reading.timeStamp,
             reading.value
         );
-
+ 
         return id;
     }
-
+ 
     public async Task<int> createTriggerAsync(
         TriggerReading reading,
         CancellationToken cancellationToken
@@ -164,15 +156,15 @@ public class ReadingRepository : IReadingRepository
             reading.kind,
             reading.timeStamp
         );
-
+ 
         await using var connection = _connectionFactory.createConnection();
         await connection.OpenAsync(cancellationToken);
-
+ 
         await using var command = new SqlCommand(CREATE_TRIGGER_PROCEDURE, connection)
         {
             CommandType = CommandType.StoredProcedure,
         };
-
+ 
         command.Parameters.Add(
             new SqlParameter("@Device", SqlDbType.NVarChar) { Value = reading.device }
         );
@@ -182,14 +174,10 @@ public class ReadingRepository : IReadingRepository
         command.Parameters.Add(
             new SqlParameter("@Kind", SqlDbType.NVarChar) { Value = reading.kind }
         );
-
-        int id = await executeCreateAsync(
-            command,
-            CREATE_TRIGGER_PROCEDURE,
-            reading.device,
-            cancellationToken
-        );
-
+ 
+        var result = await command.ExecuteScalarAsync(cancellationToken);
+        int id = Convert.ToInt32(result);
+ 
         _logger.LogInformation(
             "Created trigger reading: Id={ReadingId}, Device={Device}, Kind={Kind}, TakenAt={TakenAt:o}",
             id,
@@ -197,10 +185,10 @@ public class ReadingRepository : IReadingRepository
             reading.kind,
             reading.timeStamp
         );
-
+ 
         return id;
     }
-
+ 
     public async Task<int> createBooleanAsync(
         BooleanReading reading,
         CancellationToken cancellationToken
@@ -213,15 +201,15 @@ public class ReadingRepository : IReadingRepository
             reading.timeStamp,
             reading.state
         );
-
+ 
         await using var connection = _connectionFactory.createConnection();
         await connection.OpenAsync(cancellationToken);
-
+ 
         await using var command = new SqlCommand(CREATE_BOOLEAN_PROCEDURE, connection)
         {
             CommandType = CommandType.StoredProcedure,
         };
-
+ 
         command.Parameters.Add(
             new SqlParameter("@Device", SqlDbType.NVarChar) { Value = reading.device }
         );
@@ -232,14 +220,10 @@ public class ReadingRepository : IReadingRepository
             new SqlParameter("@Kind", SqlDbType.NVarChar) { Value = reading.kind }
         );
         command.Parameters.Add(new SqlParameter("@State", SqlDbType.Bit) { Value = reading.state });
-
-        int id = await executeCreateAsync(
-            command,
-            CREATE_BOOLEAN_PROCEDURE,
-            reading.device,
-            cancellationToken
-        );
-
+ 
+        var result = await command.ExecuteScalarAsync(cancellationToken);
+        int id = Convert.ToInt32(result);
+ 
         _logger.LogInformation(
             "Created boolean reading: Id={ReadingId}, Device={Device}, Kind={Kind}, TakenAt={TakenAt:o}, State={State}",
             id,
@@ -248,31 +232,31 @@ public class ReadingRepository : IReadingRepository
             reading.timeStamp,
             reading.state
         );
-
+ 
         return id;
     }
-
+ 
     public async Task<bool> deleteAsync(int id, CancellationToken cancellationToken)
     {
         _logger.LogInformation("Deleting reading {ReadingId}", id);
         var stopwatch = Stopwatch.StartNew();
-
+ 
         try
         {
             await using var connection = _connectionFactory.createConnection();
             await connection.OpenAsync(cancellationToken);
-
+ 
             await using var command = new SqlCommand(DELETE_PROCEDURE, connection)
             {
                 CommandType = CommandType.StoredProcedure,
             };
-
+ 
             command.Parameters.Add(new SqlParameter("@Id", SqlDbType.Int) { Value = id });
-
+ 
             var result = await command.ExecuteScalarAsync(cancellationToken);
             int affectedRows = Convert.ToInt32(result);
             bool deleted = affectedRows > 0;
-
+ 
             if (deleted)
             {
                 _logger.LogInformation(
@@ -289,7 +273,7 @@ public class ReadingRepository : IReadingRepository
                     stopwatch.ElapsedMilliseconds
                 );
             }
-
+ 
             return deleted;
         }
         catch (OperationCanceledException)
@@ -308,7 +292,7 @@ public class ReadingRepository : IReadingRepository
             throw;
         }
     }
-
+ 
     public async Task<IEnumerable<Reading>> getByDateRangeAsync(
         DateTime from,
         DateTime to,
@@ -326,20 +310,20 @@ public class ReadingRepository : IReadingRepository
         );
         var stopwatch = Stopwatch.StartNew();
         int rowIndex = 0;
-
+ 
         try
         {
             var readings = new List<Reading>();
-
+ 
             await using var connection = _connectionFactory.createConnection();
             await connection.OpenAsync(cancellationToken);
             _logger.LogDebug("Connection opened in {ElapsedMs} ms", stopwatch.ElapsedMilliseconds);
-
+ 
             await using var command = new SqlCommand(GET_BY_DATE_RANGE_PROCEDURE, connection)
             {
                 CommandType = CommandType.StoredProcedure,
             };
-
+ 
             command.Parameters.Add(new SqlParameter("@From", SqlDbType.DateTime2) { Value = from });
             command.Parameters.Add(new SqlParameter("@To", SqlDbType.DateTime2) { Value = to });
             command.Parameters.Add(
@@ -354,31 +338,31 @@ public class ReadingRepository : IReadingRepository
                     Value = string.IsNullOrWhiteSpace(group) ? DBNull.Value : group,
                 }
             );
-
+ 
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
             _logger.LogDebug(
                 "Procedure {Procedure} started returning rows after {ElapsedMs} ms",
                 GET_BY_DATE_RANGE_PROCEDURE,
                 stopwatch.ElapsedMilliseconds
             );
-
+ 
             while (await reader.ReadAsync(cancellationToken))
             {
                 rowIndex++;
                 readings.Add(mapReading(reader));
             }
-
+ 
             _logger.LogInformation(
                 "Query returned {Count} readings in {ElapsedMs} ms",
                 readings.Count,
                 stopwatch.ElapsedMilliseconds
             );
-
+ 
             if (readings.Count == 0)
             {
                 _logger.LogDebug("No readings matched the filters");
             }
-
+ 
             return readings;
         }
         catch (OperationCanceledException)
@@ -412,64 +396,12 @@ public class ReadingRepository : IReadingRepository
             throw;
         }
     }
-
-    private async Task<int> executeCreateAsync(
-        SqlCommand command,
-        string procedure,
-        string device,
-        CancellationToken cancellationToken
-    )
-    {
-        var stopwatch = Stopwatch.StartNew();
-
-        try
-        {
-            var result = await command.ExecuteScalarAsync(cancellationToken);
-            int id = Convert.ToInt32(result);
-
-            _logger.LogInformation(
-                "{Procedure} created reading {ReadingId} for device {Device} in {ElapsedMs} ms",
-                procedure,
-                id,
-                device,
-                stopwatch.ElapsedMilliseconds
-            );
-            return id;
-        }
-        catch (OperationCanceledException)
-        {
-            _logger.LogWarning("{Procedure} was cancelled for device {Device}", procedure, device);
-            throw;
-        }
-        catch (SqlException ex)
-        {
-            _logger.LogError(
-                ex,
-                "SQL error {SqlErrorNumber} in {Procedure} for device {Device} after {ElapsedMs} ms",
-                ex.Number,
-                procedure,
-                device,
-                stopwatch.ElapsedMilliseconds
-            );
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(
-                ex,
-                "Unexpected error in {Procedure} for device {Device} (result could not be read as an int?)",
-                procedure,
-                device
-            );
-            throw;
-        }
-    }
-
+ 
     private Reading mapReading(SqlDataReader reader)
     {
         Reading reading;
         string type;
-
+ 
         if (hasValue(reader, "Value"))
         {
             type = "float";
@@ -490,18 +422,18 @@ public class ReadingRepository : IReadingRepository
             type = "trigger";
             reading = mapTriggerReading(reader);
         }
-
+ 
         reading.device = reader.GetString(reader.GetOrdinal("Device"));
-
+ 
         _logger.LogTrace("Mapped row as {ReadingType} reading {ReadingId}", type, reading.id);
         return reading;
     }
-
+ 
     private static bool hasValue(SqlDataReader reader, string column)
     {
         return !reader.IsDBNull(reader.GetOrdinal(column));
     }
-
+ 
     private static Reading mapBooleanReading(SqlDataReader reader)
     {
         return new BooleanReading
@@ -513,7 +445,7 @@ public class ReadingRepository : IReadingRepository
             state = reader.GetBoolean(reader.GetOrdinal("State")),
         };
     }
-
+ 
     private static Reading mapTriggerReading(SqlDataReader reader)
     {
         return new TriggerReading
@@ -524,7 +456,7 @@ public class ReadingRepository : IReadingRepository
             timeStamp = reader.GetDateTime(reader.GetOrdinal("TimeStamp")),
         };
     }
-
+ 
     private static Reading mapFloatReading(SqlDataReader reader)
     {
         return new FloatReading
@@ -536,7 +468,7 @@ public class ReadingRepository : IReadingRepository
             value = reader.GetFloat(reader.GetOrdinal("Value")),
         };
     }
-
+ 
     private static Reading mapGeospatialReading(SqlDataReader reader)
     {
         return new GeospatialReading

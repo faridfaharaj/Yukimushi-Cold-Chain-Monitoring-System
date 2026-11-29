@@ -1,5 +1,7 @@
 using Api;
 using Data;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Mqtt;
 using Readings;
 
@@ -10,6 +12,13 @@ builder.Services.AddScoped<IReadingRepository, ReadingRepository>();
 builder.Services.AddScoped<IReadingService, ReadingService>();
 
 builder.Services.AddMqtt(builder.Configuration);
+
+builder.Services.AddDbContext<AuthDbContext>(o =>
+    o.UseSqlServer(builder.Configuration.GetConnectionString("database"))
+);
+
+builder.Services.AddAuthorization();
+builder.Services.AddIdentityApiEndpoints<IdentityUser>().AddEntityFrameworkStores<AuthDbContext>();
 
 builder.Services.AddControllers();
 builder.Services.AddRazorPages();
@@ -27,8 +36,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseAuthorization();
 app.UseStaticFiles();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapIdentityApi<IdentityUser>();
 app.MapControllers();
 app.MapRazorPages();
 
