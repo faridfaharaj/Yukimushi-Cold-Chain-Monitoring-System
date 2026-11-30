@@ -109,23 +109,35 @@ public sealed class MqttClientService : IMqttClientService, IHostedService, IAsy
         }
     }
 
+    private int _reconnecting;
+
     private async Task ReconnectLoopAsync()
     {
-        while (!_manualDisconnect && !_shutdown.IsCancellationRequested && !_client.IsConnected)
+        if (Interlocked.Exchange(ref _reconnecting, 1) == 1)
+            return;
+
+        try
         {
-            try
+            while (!_manualDisconnect && !_shutdown.IsCancellationRequested && !_client.IsConnected)
             {
-                await Task.Delay(TimeSpan.FromSeconds(5), _shutdown.Token);
-                await _client.ConnectAsync(_options, _shutdown.Token);
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(5), _shutdown.Token);
+                    await _client.ConnectAsync(_options, _shutdown.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Reconnect failed, retrying");
+                }
             }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Reconnect failed, retrying");
-            }
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _reconnecting, 0);
         }
     }
 

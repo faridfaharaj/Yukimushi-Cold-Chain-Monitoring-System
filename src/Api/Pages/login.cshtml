@@ -1,21 +1,33 @@
 @page
-@{
-    ViewData["Title"] = "Login";
-}
 
 @section Styles {
-    <link rel="stylesheet" href="~/login/login.css" />
+    <link rel="stylesheet" href="@Url.Content("~/login/login.css")">
 }
 
-<h1>Login</h1>
+<video autoplay muted loop playsinline disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" class="login-video">
+    <source src="@Url.Content("~/shared/videos/TrucksStockVideo.mp4")" type="video/mp4">
+</video>
+<div class="login-overlay"></div>
 
-<form id="form">
-    <p><input id="username" type="text" placeholder="Username" required></p>
-    <p><input id="password" type="password" placeholder="Password" required></p>
-    <button type="submit">Login</button>
-</form>
-<p id="msg"></p>
+<main class="login-wrap">
+    <div class="login-card">
+        <div class="login-brand">
+            <img src="@Url.Content("~/shared/images/logotransparent.png")" alt="Yukimushi Logo" class="login-logo">
+            <span class="login-name">Yukimushi</span>
+        </div>
+
+        <p class="login-sub">Cold Chain Monitoring System</p>
+
+        <form id="form">
+            <input id="username" type="text" placeholder="Username" autocomplete="username" required>
+            <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+            <button type="submit">Login</button>
+        </form>
+
+        <p id="msg"></p>
+    </div>
+</main>
 
 @section Scripts {
-    <script src="~/login/login.js"></script>
+    <script src="@Url.Content("~/login/login.js")"></script>
 }

@@ -1,0 +1,20 @@
+# Image Conversion Failed:
+
+## convert
+
+magick: insufficient image data in file `/home/mivowa/homework/IoT/MQTT/Cold-Chain-Monitoring/src/Api/wwwroot/index/images/team-image3.jpg' @ error/jpeg.c/ReadOneJPEGImage/1555.
+
+- **cwd**: ~/homework/IoT/MQTT/Cold-Chain-Monitoring
+```sh
+magick \ 
+  /home/mivowa/homework/IoT/MQTT/Cold-Chain-Monitoring/src/Api/wwwroot/index/images/team-image3.jpg[0] \ 
+  -scale 1920x1080> -write \ 
+  /home/mivowa/.cache/nvim/snacks/image/4e082354-team-image3.png \ 
+  -identify -format \ 
+  '%m %[fx:w]x%[fx:h] %xx%y' \ 
+  /home/mivowa/.cache/nvim/snacks/image/4e082354-team-image3.png.info
+```
+
+# Output
+magick: insufficient image data in file `/home/mivowa/homework/IoT/MQTT/Cold-Chain-Monitoring/src/Api/wwwroot/index/images/team-image3.jpg' @ error/jpeg.c/ReadOneJPEGImage/1555.
+

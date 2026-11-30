@@ -26,6 +26,12 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddOpenApi();
 
+builder.Services.AddHttpsRedirection(options =>
+{
+    options.HttpsPort = 443;
+});
+builder.Services.ConfigureApplicationCookie(options => options.LoginPath = "/login");
+
 var app = builder.Build();
 
 app.UseExceptionHandler();

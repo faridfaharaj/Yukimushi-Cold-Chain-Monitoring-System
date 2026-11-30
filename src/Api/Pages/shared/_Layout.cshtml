@@ -1,15 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@ViewData["Title"]</title>
-    <link rel="stylesheet" href="~/shared/site.css" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Yukimushi</title>
+    <link rel="icon" type="image/x-icon" href="@Url.Content("~/favicon.ico")">
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
     @RenderBody()
-    <script src="~/shared/site.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

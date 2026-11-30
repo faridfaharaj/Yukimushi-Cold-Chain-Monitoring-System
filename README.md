@@ -25,7 +25,7 @@ cd Yukimushi-Cold-Chain-Monitoring-System
 # change theese to your actual paths
 export ASPNETCORE_URLS="http://127.0.0.1:5001, https://127.0.0.1:5000"
 export ConnectionStrings__DefaultConnection="DataSource=yukimushi.db;Cache=Shared"
-export Mqtt__Host="broker.hivemq.com"
+export Mqtt__Host="http://127.0.0.1:8883"
 export Mqtt__Port="1833"
 export Mqtt__ClientId="Yukimushi-CCMS-App"
 
@@ -44,7 +44,7 @@ export Mqtt__ClientKeyPath="certs/dotnet.key"
 #### Windows
 
 ```bash
-# change theese to your actual paths
+# change these to your actual paths
 $env:ASPNETCORE_URLS = "https://127.0.0.1:5000"
 $env:ConnectionStrings__DefaultConnection = "DataSource=yukimushi.db;Cache=Shared"
 $env:Mqtt__Host = "broker.hivemq.com"
