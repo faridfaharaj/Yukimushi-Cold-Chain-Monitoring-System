@@ -1,13 +1,14 @@
-# Cold-Chain-Monitoring
-Backend and Frontend for Cold Chain Monitoring System service
+#     Yukimushi Cold Chain Monitoring System
+
+<img width="2250" height="692" alt="BannerLong" src="https://github.com/user-attachments/assets/22113537-8223-4c00-8dcf-777378034c5b" />
+
+# setup
 
 ## Requirements
 
 - .NET
 - mosquitto
 - SQLserver
-
-## Setup
 
 ### Cloning
 
@@ -64,6 +65,6 @@ $env:Mqtt__Password = "password"
 
 ```bash
 dotnet build
-dotnet run --project src/Api/Api.csproj --launch-profile https
+dotnet run --project src/Api/Api.csproj
 
 ```
