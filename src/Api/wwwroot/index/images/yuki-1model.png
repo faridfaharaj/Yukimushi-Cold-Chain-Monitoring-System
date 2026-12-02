@@ -1,0 +1,16 @@
+# Image Conversion Failed:
+
+## identify
+
+identify: improper image header `/home/mivowa/homework/IoT/MQTT/Cold-Chain-Monitoring/src/Api/wwwroot/index/images/yuki-1model.png' @ error/png.c/ReadPNGImage/3961.
+
+- **cwd**: ~/homework/IoT/MQTT/Cold-Chain-Monitoring
+```sh
+magick identify -format \ 
+  '%m %[fx:w]x%[fx:h] %xx%y' \ 
+  /home/mivowa/homework/IoT/MQTT/Cold-Chain-Monitoring/src/Api/wwwroot/index/images/yuki-1model.png[0]
+```
+
+# Output
+identify: improper image header `/home/mivowa/homework/IoT/MQTT/Cold-Chain-Monitoring/src/Api/wwwroot/index/images/yuki-1model.png' @ error/png.c/ReadPNGImage/3961.
+

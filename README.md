@@ -3,7 +3,9 @@ Backend and Frontend for Cold Chain Monitoring System service
 
 ## Requirements
 
-- dotnet
+- .NET
+- mosquitto
+- SQLserver
 
 ## Setup
 

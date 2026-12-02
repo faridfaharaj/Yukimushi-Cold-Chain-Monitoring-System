@@ -10,8 +10,13 @@ namespace Mqtt.Handlers;
 public sealed class NodeDataHandler : IMqttMessageHandler
 {
     private readonly IReadingRepository _repository;
+    private readonly IReadingNotifier _notifier;
 
-    public NodeDataHandler(IReadingRepository repository) => _repository = repository;
+    public NodeDataHandler(IReadingRepository repository, IReadingNotifier notifier)
+    {
+        _repository = repository;
+        _notifier = notifier;
+    }
 
     public async Task HandleAsync(MqttMessage message, CancellationToken ct)
     {
@@ -24,7 +29,6 @@ public sealed class NodeDataHandler : IMqttMessageHandler
         bool boolValue = false;
         ByteString bytesValue = ByteString.Empty;
 
-        // outer message: 1 = timestamp, 2 = metric, 3 = seq
         var input = new CodedInputStream(message.Payload);
         uint tag;
         while ((tag = input.ReadTag()) != 0)
@@ -35,7 +39,6 @@ public sealed class NodeDataHandler : IMqttMessageHandler
                     timestamp = input.ReadUInt64();
                     break;
                 case 2:
-                    // metric: 1 = name, 4 = datatype, 12 = float, 14 = bool, 16 = bytes
                     var metric = new CodedInputStream(input.ReadBytes().ToByteArray());
                     uint mt;
                     while ((mt = metric.ReadTag()) != 0)
@@ -64,19 +67,21 @@ public sealed class NodeDataHandler : IMqttMessageHandler
                     }
                     break;
                 default:
-                    input.SkipLastField(); // seq and anything unknown
+                    input.SkipLastField();
                     break;
             }
         }
 
         Reading reading;
+        string type;
 
         switch (datatype)
         {
             case 9:
                 if (!float.IsFinite(floatValue))
                     return;
-                
+
+                type = "float";
                 reading = new FloatReading
                 {
                     device = device,
@@ -85,6 +90,7 @@ public sealed class NodeDataHandler : IMqttMessageHandler
                 };
                 break;
             case 11:
+                type = "boolean";
                 reading = new BooleanReading
                 {
                     device = device,
@@ -94,6 +100,7 @@ public sealed class NodeDataHandler : IMqttMessageHandler
                 break;
             case 17:
                 var bytes = bytesValue.Span;
+                type = "geo";
                 reading = new GeospatialReading
                 {
                     device = device,
@@ -106,7 +113,7 @@ public sealed class NodeDataHandler : IMqttMessageHandler
                 return;
         }
 
-        reading.timeStamp = DateTimeOffset.FromUnixTimeMilliseconds((long)timestamp).UtcDateTime;
+        reading.timeStamp = DateTimeOffset.FromUnixTimeSeconds((long)timestamp).UtcDateTime;
 
         switch (reading)
         {
@@ -120,5 +127,14 @@ public sealed class NodeDataHandler : IMqttMessageHandler
                 await _repository.createGeospatialAsync(r, ct);
                 break;
         }
+
+        try
+        {
+            await _notifier.publishAsync(
+                new ReadingNotification(device, name, type, reading.timeStamp),
+                ct
+            );
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { }
     }
 }

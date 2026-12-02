@@ -32,6 +32,14 @@ builder.Services.AddHttpsRedirection(options =>
 });
 builder.Services.ConfigureApplicationCookie(options => options.LoginPath = "/login");
 
+builder.Services.AddSingleton<Api.Alerts.EmailSender>();
+builder.Services.AddHostedService<Api.Alerts.AlertWorker>();
+
+builder.Services.AddSingleton<Api.Live.ReadingHub>();
+builder.Services.AddSingleton<Entities.IReadingNotifier>(sp =>
+    sp.GetRequiredService<Api.Live.ReadingHub>()
+);
+
 var app = builder.Build();
 
 app.UseExceptionHandler();
@@ -47,6 +55,13 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapIdentityApi<IdentityUser>();
+
+app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(30) });
+app.MapGet(
+    "/ws/readings",
+    (HttpContext context, Api.Live.ReadingHub hub) => hub.handleSocket(context)
+);
+
 app.MapControllers();
 app.MapRazorPages();
 

@@ -385,6 +385,11 @@ http://www.tooplate.com/view/2106-soft-landing
       FEATURE              
   -----------------------------------------*/
 
+
+  #feature {
+    background: #ffffff;
+  }
+
   #feature .nav-tabs {
     border-bottom: 0;
   }
@@ -432,6 +437,14 @@ http://www.tooplate.com/view/2106-soft-landing
   .feature-image {
     position: absolute;
     bottom: -27em;
+    right: -20%;
+    width: 150%;
+  }
+
+  .feature-image img {
+    max-width: none;
+    width: 120%;
+    height: auto;
   }
 
 
@@ -592,7 +605,6 @@ http://www.tooplate.com/view/2106-soft-landing
   }
 
   .pricing-thumb {
-    background: #ffffff;
     border-right: 2px solid #f0f0f0;
     padding: 20px 40px;
   }

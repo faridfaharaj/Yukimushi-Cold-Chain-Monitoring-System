@@ -1,5 +1,74 @@
 @page
 @model Api.Pages.DashboardModel
 
-<h1>Dashboard</h1>
-<p>Logged in as @Model.Email</p>
+@section Styles {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="@Url.Content("~/Dashboard/dashboard.css")">
+}
+
+<header class="topbar">
+    <img src="@Url.Content("~/shared/images/logotransparent.png")" alt="Yukimushi Logo" class="topbar-logo">
+
+    <div id="barControls" class="bar-controls">
+        <select id="orgSelect" class="bar-select" aria-label="Organization" title="Organization"></select>
+        <select id="kind" class="bar-select" aria-label="Reading" title="Reading"></select>
+        <select id="group" class="bar-select" aria-label="Group" title="Group"></select>
+        <select id="logger" class="bar-select" aria-label="Device" title="Device"></select>
+    </div>
+
+    <div class="topbar-right">
+        <button id="reportBtn" class="btn ghost" type="button">Report</button>
+        <span id="live" class="live" title="Live updates"></span>
+        <span class="user">@Model.Email</span>
+    </div>
+</header>
+
+<main class="content">
+    <p id="noOrg" class="muted" hidden>You are not a member of any organization yet.</p>
+
+    <section id="panel-data" hidden>
+        <div id="cards" class="cards"></div>
+        <p id="status"></p>
+
+        <section class="section">
+            <h2>Devices</h2>
+            <div id="deviceTiles" class="tiles"></div>
+        </section>
+    </section>
+</main>
+
+<div id="deviceModal" class="modal" hidden>
+    <div id="deviceCard" class="modal-card"></div>
+</div>
+
+<div id="reportModal" class="modal" hidden>
+    <div class="modal-card report-card">
+        <div class="modal-head">
+            <h2>Report</h2>
+            <button id="rClose" class="modal-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div class="report-ctl">
+            <label class="field">From <input id="rFrom" type="date"></label>
+            <label class="field">To <input id="rTo" type="date"></label>
+            <label class="field">Group <select id="rGroup"></select></label>
+            <label class="field">Device <select id="rDevice"></select></label>
+            <button id="rGo" class="btn" type="button">Generate</button>
+            <span id="rMsg" class="form-msg"></span>
+        </div>
+        <div id="rOut" class="report-out"></div>
+        <div class="modal-foot">
+            <button id="rPrint" class="btn ghost" type="button" disabled>Print / Save as PDF</button>
+            <button id="rCsv" class="btn ghost" type="button" disabled>Download CSV</button>
+        </div>
+    </div>
+</div>
+
+<div id="toasts" class="toasts"></div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="@Url.Content("~/Dashboard/dashboard.js")"></script>
+    <script src="@Url.Content("~/Dashboard/devices.js")"></script>
+    <script src="@Url.Content("~/Dashboard/report.js")"></script>
+}
