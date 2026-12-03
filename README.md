@@ -47,18 +47,22 @@ export Mqtt__ClientKeyPath="certs/dotnet.key"
 #### Windows
 
 ```bash
-# change these to your actual paths
-$env:ASPNETCORE_URLS = "https://127.0.0.1:5000"
+# change theese to your actual paths
+$env:ASPNETCORE_URLS = "http://127.0.0.1:5001, https://127.0.0.1:5000"
 $env:ConnectionStrings__DefaultConnection = "DataSource=yukimushi.db;Cache=Shared"
-$env:Mqtt__Host = "broker.hivemq.com"
+$env:Mqtt__Host = "http://127.0.0.1:8883"
 $env:Mqtt__Port = "1833"
 $env:Mqtt__ClientId = "Yukimushi-CCMS-App"
 
-# If applicable:
-$env:Mqtt__UseTls = "true"
+# if applicable:
 $env:Mqtt__Username = "username"
 $env:Mqtt__Password = "password"
 
+$env:Mqtt__UseTls = "true"
+
+$env:Mqtt__CaCertPath = "certs/ca.crt"
+$env:Mqtt__ClientCertPath = "certs/dotnet.crt"
+$env:Mqtt__ClientKeyPath = "certs/dotnet.key"
 ```
 
 ### Running
